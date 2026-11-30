@@ -70,6 +70,7 @@ nix eval .#git.version
 │   ├── scripts/          # Custom shell scripts
 │   ├── ghostty/          # Terminal emulator
 │   ├── tuna/             # Bookmarks, leader mode, and window management
+│   ├── rift/             # Rift tiling window manager (release binary + LaunchAgent)
 │   ├── claude-code/      # Claude Code with custom config and ACP adapter
 │   ├── pi-coding-agent/  # Pi coding agent with custom config
 │   ├── macos-defaults/   # Declarative macOS system defaults
@@ -152,6 +153,7 @@ The flake supports multiple systems via flake-utils:
 ### GUI Applications
 - **ghostty**: Terminal emulator with Flexoki theme
 - **tuna**: Bookmarks, leader mode, and window management
+- **rift**: Tiling window manager; `rift-apply` (its activationCommand) installs the LaunchAgent and seeds `~/.config/rift/config.toml` only if missing (config stays writable for hot reload / Settings window; copy back to `packages/rift/config/` to commit). `rift`/`rift-cli` on PATH are wrappers whose `service` subcommand drives the managed LaunchAgent via launchctl - upstream's `service` rewrites the plist with a different binary path, which re-triggers the Accessibility prompt
 - **claude-code**: Claude Code with custom config; OTEL telemetry env written by `claude-code-env-sync` (its activationCommand) from 1Password to untracked `~/.config/dotfiles/claude-code.env`
 - **pi-coding-agent**: Pi coding agent with custom config and subagents
 - **macos-defaults**: Declarative macOS system defaults management
