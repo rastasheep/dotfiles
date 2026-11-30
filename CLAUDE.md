@@ -85,6 +85,7 @@ All packages use shared utilities to ensure consistency:
 - `buildConfig`: Config directory builder (installs to /share/{name})
 - `smartConfigLink`: Backup and symlink logic for existing configs
 - `mkMeta`: Standardized meta attributes template
+- `mkLaunchAgentApply`: Builds an idempotent command that installs and (re)loads a per-user LaunchAgent
 - `mkDotfilesApply`: Builds a machine's `dotfiles-apply` command by collecting `passthru.activationCommand` off its package list
 
 ### Package Patterns

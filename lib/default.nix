@@ -99,6 +99,65 @@ rec {
       mainProgram = mainProgram;
     };
 
+  # Builds a command that installs a per-user LaunchAgent plist into
+  # ~/Library/LaunchAgents and (re)loads it in the GUI session. Meant to be
+  # exposed as (part of) a package's `activationCommand`.
+  #
+  # `plist` is the plist text; `@HOME@` in it is replaced with $HOME at apply
+  # time, since launchd does not expand `~` and the Nix build has no $HOME.
+  #
+  # Idempotent: if the rendered plist is identical to the installed one and
+  # the agent is already loaded, it is left running untouched (so a
+  # long-running daemon is not restarted on every `dotfiles-apply`).
+  #
+  # Example:
+  #   mkLaunchAgentApply {
+  #     name = "rift-launchagent-apply";
+  #     label = "git.acsandmann.rift";
+  #     plist = ''<?xml ...>'';
+  #   }
+  mkLaunchAgentApply = { name, label, plist }:
+    let
+      plistSrc = pkgs.writeText "${label}.plist" plist;
+    in
+    pkgs.writeShellScriptBin name ''
+      set -euo pipefail
+
+      if [[ "$(uname)" != "Darwin" ]]; then
+        echo "[ERROR] ${name} only runs on macOS" >&2
+        exit 1
+      fi
+
+      readonly LABEL=${lib.escapeShellArg label}
+      readonly PLIST_DEST="$HOME/Library/LaunchAgents/$LABEL.plist"
+      readonly GUI_DOMAIN="gui/$(id -u)"
+
+      mkdir -p "$HOME/Library/LaunchAgents"
+
+      rendered="$(mktemp)"
+      trap 'rm -f "$rendered"' EXIT
+      ${pkgs.gnused}/bin/sed "s|@HOME@|$HOME|g" ${plistSrc} > "$rendered"
+
+      if cmp -s "$rendered" "$PLIST_DEST" \
+        && launchctl print "$GUI_DOMAIN/$LABEL" >/dev/null 2>&1; then
+        echo "[INFO] LaunchAgent $LABEL unchanged and loaded, skipping"
+        exit 0
+      fi
+
+      echo "[INFO] Installing LaunchAgent to $PLIST_DEST"
+      # -f: a prior install may have left a read-only file behind.
+      rm -f "$PLIST_DEST"
+      cp "$rendered" "$PLIST_DEST"
+      chmod 644 "$PLIST_DEST"
+
+      # Unload any previously loaded copy so the new plist takes effect now,
+      # rather than only on next login.
+      launchctl bootout "$GUI_DOMAIN/$LABEL" 2>/dev/null || true
+
+      echo "[INFO] Bootstrapping LaunchAgent $LABEL"
+      launchctl bootstrap "$GUI_DOMAIN" "$PLIST_DEST"
+    '';
+
   # Builds a per-machine `dotfiles-apply` command: upgrades the named
   # profile, then runs every package's `activationCommand` passthru (see
   # packages/macos-defaults/default.nix for the convention). Packages

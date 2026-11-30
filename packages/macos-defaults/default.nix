@@ -9,6 +9,7 @@
 
 let
   inherit (pkgs) lib;
+  dotfilesLib = import ../../lib { inherit pkgs; };
 
   helpers = import ./lib/helpers.nix { inherit pkgs; };
   types = import ./lib/types.nix { inherit pkgs; };
@@ -79,20 +80,17 @@ let
 
   userKeyMappingJson = keyboardRemapLib.buildUserKeyMappingJson keyboardRemapConfig.mappings;
 
-  keyboardRemapPlist = pkgs.writeText "${keyboardRemapConfig.label}.plist" (
-    keyboardRemapLib.buildLaunchAgentPlist {
-      label = keyboardRemapConfig.label;
-      inherit userKeyMappingJson;
-    }
-  );
+  keyboardRemapPlistText = keyboardRemapLib.buildLaunchAgentPlist {
+    label = keyboardRemapConfig.label;
+    inherit userKeyMappingJson;
+  };
 
-  keyboardRemapApplyScript = pkgs.writeTextFile {
+  keyboardRemapPlist = pkgs.writeText "${keyboardRemapConfig.label}.plist" keyboardRemapPlistText;
+
+  keyboardRemapApply = dotfilesLib.mkLaunchAgentApply {
     name = "keyboard-remap-apply";
-    text = builtins.replaceStrings
-      ["@LABEL@" "@PLIST_SRC@"]
-      [keyboardRemapConfig.label "${keyboardRemapPlist}"]
-      (builtins.readFile ./scripts/apply-keyboard-remap.sh);
-    executable = true;
+    label = keyboardRemapConfig.label;
+    plist = keyboardRemapPlistText;
   };
 
 in
@@ -111,7 +109,7 @@ pkgs.stdenv.mkDerivation {
     cp ${managementScript}/bin/macos-defaults $out/bin/macos-defaults
 
     cp ${keyboardRemapPlist} $out/share/macos-defaults/${keyboardRemapConfig.label}.plist
-    cp ${keyboardRemapApplyScript} $out/bin/keyboard-remap-apply  # Already executable from writeTextFile
+    cp ${keyboardRemapApply}/bin/keyboard-remap-apply $out/bin/keyboard-remap-apply
   '';
 
   # Consumed by lib.mkDotfilesApply: both commands only take effect if
