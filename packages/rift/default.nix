@@ -29,11 +29,11 @@ let
 
   rift-unwrapped = pkgs.stdenvNoCC.mkDerivation rec {
     pname = "rift";
-    version = "0.8.7";
+    version = "0.8.8";
 
     src = pkgs.fetchurl {
       url = "https://github.com/acsandmann/rift/releases/download/v${version}/rift-universal-macos-${version}.tar.gz";
-      sha256 = "07cg0x33z6hwc9xrcl3i97vgc9nbj5vmakbd0mcgp4c5mmslwrjs";
+      sha256 = "10bx15mj3h4bp82rw6r21p53f6d0wmg15waksqdl5f3bx3143j0l";
     };
 
     # Tarball has files at the top level, no wrapping directory.
