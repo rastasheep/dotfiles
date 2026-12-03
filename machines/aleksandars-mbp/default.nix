@@ -19,6 +19,7 @@ let
   macos-defaults = import ../../packages/macos-defaults { inherit pkgs; };
   tuna = import ../../packages/tuna { inherit pkgs; };
   rift = import ../../packages/rift { inherit pkgs; };
+  podman = import ../../packages/podman { inherit pkgs; };
   kicad = import ../../packages/kicad { inherit (pkgs) lib stdenvNoCC fetchurl undmg; };
   xcode-build-server = import ../../packages/xcode-build-server { inherit pkgs; };
 
@@ -45,6 +46,7 @@ let
     macos-defaults
     tuna
     rift
+    podman
     kicad
     xcode-build-server
 
@@ -58,7 +60,6 @@ let
     pkgs.direnv
     pkgs.fzf
     pkgs._1password-cli
-    pkgs.docker
     pkgs.container
     pkgs.openvpn
     pkgs.slack

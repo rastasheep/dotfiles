@@ -71,6 +71,7 @@ nix eval .#git.version
 │   ├── ghostty/          # Terminal emulator
 │   ├── tuna/             # Bookmarks, leader mode, and window management
 │   ├── rift/             # Rift tiling window manager (release binary + LaunchAgent)
+│   ├── podman/           # Podman machine + docker CLI/compose/buildx (Docker Desktop replacement)
 │   ├── claude-code/      # Claude Code with custom config and ACP adapter
 │   ├── pi-coding-agent/  # Pi coding agent with custom config
 │   ├── macos-defaults/   # Declarative macOS system defaults
@@ -149,6 +150,7 @@ The flake supports multiple systems via flake-utils:
 - **helix**: Modern text editor with custom configuration
 - **scripts**: Custom shell scripts (dev, git-*, gh-*, etc.)
 - **dircolors**: GNU dircolors configuration for colorized ls output
+- **podman**: Open-source replacement for Docker Desktop. Ships `podman` plus the Apache-2.0 `docker` CLI, compose and buildx, which talk to the Podman machine through a `podman` docker context, so `docker`/`docker compose`/`dc` work unchanged. `podman-apply` (its activationCommand) links `~/.docker/cli-plugins/docker-{compose,buildx}` to the Nix plugins, creates the VM once (rootful, SELinux labels off so `/var/run/docker.sock` mounts work) and creates the context. The VM is not auto-started: `podman machine start` / `stop`
 
 ### GUI Applications
 - **ghostty**: Terminal emulator with Flexoki theme
@@ -161,7 +163,7 @@ The flake supports multiple systems via flake-utils:
 ### Machine Bundle Includes
 The aleksandars-mbp bundle also includes upstream packages:
 - Core utilities: coreutils, ripgrep, openssl, tree, wget
-- Development: direnv, fzf, docker, openvpn, 1password-cli
+- Development: direnv, fzf, container, openvpn, 1password-cli
 - GUI apps: slack
 
 ## Best Practices
