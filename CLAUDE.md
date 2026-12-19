@@ -63,7 +63,6 @@ nix eval .#git.version
 │   └── default.nix       # Reusable functions (wrapWithConfig, buildConfig, etc.)
 ├── packages/              # Individual tool packages
 │   ├── git/              # Git with custom config
-│   ├── tmux/             # Tmux with custom config
 │   ├── nvim/             # Neovim with plugins
 │   ├── zsh/              # Zsh with plugins and native prompt
 │   ├── helix/            # Helix editor
@@ -143,7 +142,6 @@ The flake supports multiple systems via flake-utils:
 
 ### CLI Tools
 - **git**: Custom config with rebasing, pruning, helpful aliases, LFS support
-- **tmux**: Vi key bindings, custom prefix, status bar configuration
 - **zsh**: Autosuggestions, completions, native prompt with git integration
 - **nvim**: Treesitter, LSP, completion, fzf-lua, gitsigns, Flexoki theme
 - **helix**: Modern text editor with custom configuration

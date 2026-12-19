@@ -166,7 +166,7 @@ rec {
   # Example:
   #   mkDotfilesApply {
   #     machineName = "aleksandars-mbp";
-  #     packages = [ git tmux macos-defaults ... ];
+  #     packages = [ git nvim macos-defaults ... ];
   #   }
   mkDotfilesApply = { machineName, packages }:
     let

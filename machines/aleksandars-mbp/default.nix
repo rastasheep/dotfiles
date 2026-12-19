@@ -8,7 +8,6 @@ let
 
   # Import custom packages
   git = import ../../packages/git { inherit pkgs; };
-  tmux = import ../../packages/tmux { inherit pkgs; };
   zsh = import ../../packages/zsh { inherit pkgs; };
   nvim = import ../../packages/nvim { inherit pkgs; };
   helix = import ../../packages/helix { inherit pkgs; };
@@ -34,7 +33,6 @@ let
     # Custom configured packages
     scripts
     git
-    tmux
     zsh
     nvim
     helix

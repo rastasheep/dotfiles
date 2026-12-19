@@ -11,7 +11,7 @@ dotfiles/
 ├── lib/                   # Shared utilities
 │   └── default.nix
 ├── packages/              # Individual tool packages
-│   ├── git/, tmux/, nvim/, etc.
+│   ├── git/, nvim/, etc.
 │   └── ...
 └── machines/              # User package bundles
     └── aleksandars-mbp/   # macOS bundle
@@ -107,7 +107,7 @@ dotfiles/
 ├── flake.nix
 ├── lib/
 ├── packages/              # Building blocks
-│   ├── git/, tmux/, nvim/, etc.
+│   ├── git/, nvim/, etc.
 │   └── ...
 │
 ├── systems/               # NixOS system configs (hardware, services, boot)

@@ -19,8 +19,7 @@ Portable Nix-based dotfiles for macOS with individual tool wrappers.
 # Run neovim with your config
 nix run github:rastasheep/dotfiles#nvim
 
-# Run tmux, git, or any other tool
-nix run github:rastasheep/dotfiles#tmux
+# Run git, or any other tool
 nix run github:rastasheep/dotfiles#git status
 
 # Run from local checkout
@@ -44,7 +43,7 @@ nix profile upgrade '.*dotfiles.*'
 ### Option 3: Install Individual Tools
 ```bash
 # Cherry-pick the tools you want
-nix profile install github:rastasheep/dotfiles#{nvim,git,tmux}
+nix profile install github:rastasheep/dotfiles#{nvim,git,helix}
 ```
 
 ### Option 4: Machine-Specific Bundle
@@ -69,7 +68,6 @@ dotfiles-apply
 ├── packages/                    # All tool and app packages (CLI + GUI)
 │   ├── nvim/                   # Neovim with plugins and config
 │   ├── git/                    # Git with custom config
-│   ├── tmux/                   # Tmux with custom config
 │   ├── zsh/                    # Zsh with plugins and config
 │   ├── starship/               # Starship prompt config
 │   ├── scripts/                # Custom scripts (dev, git-*, etc.)
@@ -90,7 +88,6 @@ All packages are exposed individually and can be run or installed standalone.
 ### CLI Tools
 - `nvim` - Neovim with plugins (treesitter, gitsigns, fzf-lua) and custom config
 - `git` - Git with custom config and aliases
-- `tmux` - Tmux with vi-mode and custom keybindings
 - `zsh` - Zsh with plugins (autosuggestions, completions) and native prompt
 - `helix` - Helix editor with custom config
 - `scripts` - Custom shell scripts (dev, git-*, gh-*, etc.)
