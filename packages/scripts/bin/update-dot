@@ -1,28 +1,22 @@
 #!/usr/bin/env bash
 #
-# Update flake inputs and apply dotfiles configuration
+# Update flake inputs, then apply them with dotfiles-apply (profile upgrade,
+# activation commands and weekly store maintenance). Commit flake.lock
+# afterwards; `git checkout flake.lock && dotfiles-apply` undoes the update.
 #
 
-set -e
+set -euo pipefail
 
 dotfiles_dir="$HOME/src/github.com/rastasheep/dotfiles"
-
-echo "→ Updating flake inputs..."
 cd "$dotfiles_dir"
 
-# Show current lock info
-echo "Current versions:"
-nix flake metadata --no-write-lock-file | grep -E "nixpkgs" || true
-
-# Update inputs
+echo "→ Updating flake inputs..."
 nix flake update
 
 echo ""
-echo "→ Applying updated configuration..."
-nix profile upgrade --impure ".*aleksandars-mbp.*"
+echo "→ Applying..."
+dotfiles-apply
 
 echo ""
-echo "✓ Dotfiles updated and applied successfully!"
-echo ""
-echo "Updated versions:"
-nix flake metadata --no-write-lock-file | grep -E "nixpkgs" || true
+echo "✓ Updated. Review and commit flake.lock:"
+git --no-pager diff --stat flake.lock
