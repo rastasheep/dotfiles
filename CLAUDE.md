@@ -65,9 +65,7 @@ nix eval .#git.version
 │   ├── git/              # Git with custom config
 │   ├── nvim/             # Neovim with plugins
 │   ├── zsh/              # Zsh with plugins and native prompt
-│   ├── helix/            # Helix editor
 │   ├── scripts/          # Custom shell scripts
-│   ├── ghostty/          # Terminal emulator
 │   ├── tuna/             # Bookmarks, leader mode, and window management
 │   ├── podman/           # Podman machine + docker CLI/compose/buildx (Docker Desktop replacement)
 │   ├── claude-code/      # Claude Code with custom config and ACP adapter
@@ -86,7 +84,7 @@ All packages use shared utilities to ensure consistency:
 - `smartConfigLink`: Backup and symlink logic for existing configs
 - `mkMeta`: Standardized meta attributes template
 - `mkLaunchAgentApply`: Builds an idempotent command that installs and (re)loads a per-user LaunchAgent
-- `mkDotfilesApply`: Builds a machine's `dotfiles-apply` command by collecting `passthru.activationCommand` off its package list
+- `mkDotfilesApply`: Builds a machine's `dotfiles-apply` command by collecting `passthru.activationCommand` off its package list; it also runs `nix store optimise` at most weekly (instead of `auto-optimise-store`, which races on macOS)
 
 ### Package Patterns
 All packages follow consistent patterns:
@@ -113,7 +111,9 @@ The flake supports multiple systems via flake-utils:
    re-apply on its own (a LaunchAgent, `defaults write`, etc.) and has no
    other natural trigger, expose `passthru.activationCommand` (see
    `packages/macos-defaults/default.nix`). Skip this if the package already
-   self-heals its own config on every invocation (see `claude-code`, `zsh`).
+   self-heals its own config on every invocation and nothing else reads that
+   config (see `claude-code`). `zsh` needs one even though its wrapper
+   self-heals: the login shell is `/bin/zsh`, which never runs the wrapper.
 5. Add package import to `flake.nix` let block
 6. Export in `packages` output
 7. Add to machine bundle in `machines/aleksandars-mbp/default.nix`
@@ -141,19 +141,17 @@ The flake supports multiple systems via flake-utils:
 ## Key Packages Configured
 
 ### CLI Tools
-- **git**: Custom config with rebasing, pruning, helpful aliases, LFS support
-- **zsh**: Autosuggestions, completions, native prompt with git integration
+- **git**: Custom config with rebasing, pruning, helpful aliases, LFS support; commits are SSH-signed via 1Password (`op-ssh-sign`)
+- **zsh**: Autosuggestions, completions, native prompt with git integration; `zsh-link` (its activationCommand) re-points `~/.zshrc` at the current profile
 - **nvim**: Treesitter, LSP, completion, fzf-lua, gitsigns, Flexoki theme
-- **helix**: Modern text editor with custom configuration
 - **scripts**: Custom shell scripts (dev, git-*, gh-*, etc.)
 - **dircolors**: GNU dircolors configuration for colorized ls output
 - **podman**: Open-source replacement for Docker Desktop. Ships `podman` plus the Apache-2.0 `docker` CLI, compose and buildx, which talk to the Podman machine through a `podman` docker context, so `docker`/`docker compose`/`dc` work unchanged. `podman-apply` (its activationCommand) links `~/.docker/cli-plugins/docker-{compose,buildx}` to the Nix plugins, creates the VM once (rootful, SELinux labels off so `/var/run/docker.sock` mounts work) and creates the context. The VM is not auto-started: `podman machine start` / `stop`
 
 ### GUI Applications
-- **ghostty**: Terminal emulator with Flexoki theme
 - **tuna**: Bookmarks, leader mode, and window management
 - **claude-code**: Claude Code with custom config; OTEL telemetry env written by `claude-code-env-sync` (its activationCommand) from 1Password to untracked `~/.config/dotfiles/claude-code.env`
-- **pi-coding-agent**: Pi coding agent with custom config and subagents
+- **pi-coding-agent**: Pi coding agent with custom config and subagents; node_modules is a fixed-output derivation from `package.json` + `bun.lock` (bump steps in its `default.nix`)
 - **macos-defaults**: Declarative macOS system defaults management
 
 ### Machine Bundle Includes
