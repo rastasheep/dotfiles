@@ -18,7 +18,6 @@ let
   pi-coding-agent = import ../../packages/pi-coding-agent { inherit pkgs claudePkgs; };
   macos-defaults = import ../../packages/macos-defaults { inherit pkgs; };
   tuna = import ../../packages/tuna { inherit pkgs; };
-  rift = import ../../packages/rift { inherit pkgs; };
   podman = import ../../packages/podman { inherit pkgs; };
   kicad = import ../../packages/kicad { inherit (pkgs) lib stdenvNoCC fetchurl undmg; };
   xcode-build-server = import ../../packages/xcode-build-server { inherit pkgs; };
@@ -45,7 +44,6 @@ let
     pi-coding-agent
     macos-defaults
     tuna
-    rift
     podman
     kicad
     xcode-build-server

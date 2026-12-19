@@ -112,8 +112,8 @@ rec {
   #
   # Example:
   #   mkLaunchAgentApply {
-  #     name = "rift-launchagent-apply";
-  #     label = "git.acsandmann.rift";
+  #     name = "foo-launchagent-apply";
+  #     label = "com.example.foo";
   #     plist = ''<?xml ...>'';
   #   }
   mkLaunchAgentApply = { name, label, plist }:

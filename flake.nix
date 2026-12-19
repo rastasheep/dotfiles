@@ -60,7 +60,6 @@
         pi-coding-agent = import ./packages/pi-coding-agent { inherit pkgs claudePkgs; };
         macos-defaults = import ./packages/macos-defaults { inherit pkgs; };
         tuna = import ./packages/tuna { inherit pkgs; };
-        rift = import ./packages/rift { inherit pkgs; };
         podman = import ./packages/podman { inherit pkgs; };
         xcode-build-server = import ./packages/xcode-build-server { inherit pkgs; };
 
@@ -75,7 +74,7 @@
           inherit scripts git tmux zsh nvim helix dircolors;
 
           # GUI apps and utilities
-          inherit ghostty claude-code pi-coding-agent macos-defaults tuna rift podman;
+          inherit ghostty claude-code pi-coding-agent macos-defaults tuna podman;
 
           # Dev tooling
           inherit xcode-build-server;
@@ -102,7 +101,7 @@
             name = "all-packages-check";
             paths = [
               scripts git tmux zsh nvim helix dircolors
-              ghostty claude-code pi-coding-agent macos-defaults tuna rift podman
+              ghostty claude-code pi-coding-agent macos-defaults tuna podman
               xcode-build-server
             ];
             pathsToLink = [ "/bin" "/share" "/etc" "/Applications" ];
