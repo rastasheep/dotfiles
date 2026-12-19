@@ -1,15 +1,16 @@
 # Dotfiles
 
-Portable Nix-based dotfiles for macOS with individual tool wrappers.
+Nix-based dotfiles for Apple Silicon Macs, with individual tool wrappers.
 
 ## Features
 
 - **Shell**: Zsh with native prompt and git integration
-- **Editor**: Neovim 0.11+ with LSP, Treesitter, and completion
+- **Editor**: Neovim with LSP, Treesitter, and completion
 - **Window Management**: [Tuna](https://tuna.voidstern.sc) for bookmarks, leader mode, and window management
 - **Development**: Claude Code, pi coding agent, direnv, fzf, ripgrep
-- **Git**: Modern config with rebasing, pruning, and helpful aliases
-- **Portable**: Run tools on any Nix-enabled machine without installation
+- **Git**: Modern config with rebasing, pruning, helpful aliases, and 1Password SSH commit signing
+- **Containers**: Podman with the Docker CLI, compose and buildx (Docker Desktop replacement)
+- **Portable**: Run tools on any Nix-enabled Apple Silicon Mac without installation
 
 ## Quick Start
 
@@ -54,27 +55,31 @@ nix profile install .#aleksandars-mbp
 # Update later: upgrades the profile, then re-runs every package's
 # post-upgrade activation step (see "Activation Commands" below)
 dotfiles-apply
+
+# Update flake inputs and apply in one go (then commit flake.lock)
+update-dot
 ```
 
 ## Structure
 
 ```
 .
-├── flake.nix                    # Flake definition with multi-system support
+├── flake.nix                    # Flake: one package set (aarch64-darwin)
 ├── flake.lock                   # Locked dependency versions
 ├── lib/                         # Shared utilities and helpers
-│   └── default.nix             # Reusable functions (wrapWithConfig, buildConfig, etc.)
+│   └── default.nix             # Reusable functions (buildConfig, syncManagedDir, etc.)
 ├── packages/                    # All tool and app packages (CLI + GUI)
 │   ├── nvim/                   # Neovim with plugins and config
 │   ├── git/                    # Git with custom config
 │   ├── zsh/                    # Zsh with plugins and config
-│   ├── starship/               # Starship prompt config
 │   ├── scripts/                # Custom scripts (dev, git-*, etc.)
-│   ├── dircolors/              # GNU dircolors configuration
 │   ├── claude-code/            # Claude with config + local env
+│   ├── pi-coding-agent/        # Pi coding agent with config
+│   ├── podman/                 # Podman + Docker CLI/compose/buildx
+│   ├── tuna/                   # Tuna config
 │   ├── macos-defaults/         # macOS system defaults management
-│   ├── blender/                # Custom Blender build (optional, commented out)
-│   └── kicad/                  # Custom KiCad build (optional, commented out)
+│   ├── xcode-build-server/     # sourcekit-lsp bridge for Xcode projects
+│   └── kicad/                  # KiCad from the upstream .dmg
 └── machines/                    # Machine-specific bundles
     └── aleksandars-mbp/        # Composes tools + apps for this machine
 ```
@@ -87,8 +92,8 @@ All packages are exposed individually and can be run or installed standalone.
 - `nvim` - Neovim with plugins (treesitter, gitsigns, fzf-lua) and custom config
 - `git` - Git with custom config and aliases
 - `zsh` - Zsh with plugins (autosuggestions, completions) and native prompt
-- `scripts` - Custom shell scripts (dev, git-*, gh-*, etc.)
-- `dircolors` - GNU dircolors configuration
+- `scripts` - Custom shell scripts (dev, git-*, gh-*, update-dot, upgrade-nix, etc.)
+- `xcode-build-server` - Build Server Protocol bridge for sourcekit-lsp
 
 ### GUI Apps & Utilities
 - `tuna` - Tuna for bookmarks, leader mode, and window management
@@ -97,7 +102,8 @@ All packages are exposed individually and can be run or installed standalone.
   `claude-agent-acp` (its ACP adapter, running that same configured Claude) for editors
 - `pi-coding-agent` - Pi coding agent with custom config
 - `macos-defaults` - Declarative macOS system defaults management
-- `kicad` - Custom KiCad build
+- `podman` - Podman with the Docker CLI, compose and buildx wired to the Podman machine
+- `kicad` - KiCad from the upstream .dmg (3D models and demos stripped)
 
 **Note:** Common tools like `fzf`, `direnv`, and `1password-cli` are included directly in the machine bundle without custom wrappers.
 
@@ -109,20 +115,19 @@ Pre-configured bundles for specific machines:
 
 ## Architecture & Features
 
-### Multi-System Support
-The flake supports multiple systems out of the box:
-- `aarch64-darwin` (Apple Silicon Macs)
-- `x86_64-darwin` (Intel Macs)
-- `aarch64-linux` (ARM Linux)
-- `x86_64-linux` (x86 Linux)
+### Systems
+Only `aarch64-darwin` (Apple Silicon). Most packages are macOS-specific
+(LaunchAgents, `defaults`, .app bundles), and pi's node_modules hash is
+per-platform.
 
 ### Shared Library
 All packages use shared utilities from `lib/default.nix`:
-- `wrapWithConfig`: Standard CLI wrapper pattern
 - `buildConfig`: Config directory builder
 - `smartConfigLink`: Backup and symlink logic
+- `syncManagedDir`: Copies config into a directory the tool also writes to, removing files deleted from the repo (manifest-tracked)
 - `mkMeta`: Standardized meta attributes
-- `mkDotfilesApply`: Builds a machine's `dotfiles-apply` command from its package list
+- `mkLaunchAgentApply`: Idempotent per-user LaunchAgent installer
+- `mkDotfilesApply`: Builds a machine's `dotfiles-apply` command from its package list, including weekly store maintenance
 
 This ensures consistency and reduces code duplication across all packages.
 
@@ -140,7 +145,9 @@ nix eval .#git.version
 ```
 
 ### Activation Commands
-`nix profile upgrade` only swaps store paths onto `$PATH` — it never runs anything. Packages that write persistent state Nix itself won't touch again (a LaunchAgent, a `defaults write` setting) expose `passthru.activationCommand`, a string naming the command(s) to re-run after every upgrade (see `packages/macos-defaults/default.nix`). A machine bundle collects these automatically via `lib.mkDotfilesApply` into its `dotfiles-apply` command — no per-package wiring needed elsewhere. This is *not* for config that's already self-healing on every invocation (e.g. `claude`/`pi`/`zsh` re-sync their own `$HOME` config on each run) — only for state with no other natural trigger.
+`nix profile upgrade` only swaps store paths onto `$PATH` — it never runs anything. Packages that write persistent state Nix itself won't touch again (a LaunchAgent, a `defaults write` setting) expose `passthru.activationCommand`, a string naming the command(s) to re-run after every upgrade (see `packages/macos-defaults/default.nix`). A machine bundle collects these automatically via `lib.mkDotfilesApply` into its `dotfiles-apply` command — no per-package wiring needed elsewhere. This is *not* for config that's already self-healing on every invocation and read by nothing else (e.g. `claude`/`pi` re-sync their own `$HOME` config on each run). `zsh` and `git` do need one: `/bin/zsh` and `/usr/bin/git` read `~/.zshrc` / `~/.gitconfig` without ever running the Nix wrappers.
+
+`dotfiles-apply` also does weekly Nix store maintenance: it wipes profile history older than 30 days, garbage-collects, and deduplicates the store (`nix store optimise`, used instead of `auto-optimise-store`, which races on macOS).
 
 ### Flake Checks
 Validate packages build correctly:
@@ -152,7 +159,7 @@ nix flake check
 nix flake show | grep checks
 
 # Run specific check
-nix build .#checks.aarch64-darwin.all-packages
+nix build .#checks.aarch64-darwin.machine-bundle
 ```
 
 ## Development
@@ -160,8 +167,8 @@ nix build .#checks.aarch64-darwin.all-packages
 ### Adding a New Package
 1. Create package directory in `packages/`
 2. Use shared library utilities from `lib/default.nix`
-3. Add package to `flake.nix` imports
-4. Add to machine bundle in `machines/aleksandars-mbp/default.nix`
+3. Add it to the `dotfiles` set in `flake.nix` (that also exports it)
+4. Add `dotfiles.<name>` to `machines/aleksandars-mbp/default.nix`
 5. Run `nix flake check` to verify
 
 ### Best Practices
@@ -175,4 +182,3 @@ nix build .#checks.aarch64-darwin.all-packages
 
 - [Nix flakes](https://nixos.wiki/wiki/Flakes)
 - [Nix packages manual](https://nixos.org/manual/nixpkgs/stable/)
-- [flake-utils](https://github.com/numtide/flake-utils)

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Overview
 
-This is a modular Nix flake-based dotfiles repository for macOS. It provides portable, reproducible configurations for development tools and applications. The repository uses Nix flakes with multi-system support and follows modern Nix best practices.
+This is a modular Nix flake-based dotfiles repository for macOS. It provides reproducible configurations for development tools and applications, installed as one Nix profile per machine. It targets Apple Silicon (`aarch64-darwin`) only.
 
 ## Core Commands
 
@@ -22,13 +22,22 @@ cd ~/src/github.com/rastasheep/dotfiles
 nix profile install .#aleksandars-mbp --priority 5
 ```
 
+`dotfiles-apply` also runs weekly store maintenance (wipe profile history
+older than 30 days, `nix store gc`, `nix store optimise`). `auto-optimise-store`
+is off in `/etc/nix/nix.conf` on purpose: it races on macOS. A change to
+`dotfiles-apply` itself takes effect on the run after the one that installs it.
+
 ### Update and Upgrade
 ```bash
-# Update flake inputs (nixpkgs, flake-utils)
-nix flake update
+# Update flake inputs and apply (then commit flake.lock)
+update-dot
 
-# Upgrade specific input
-nix flake lock --update-input nixpkgs
+# Same by hand / a single input
+nix flake update            # or: nix flake update nixpkgs
+dotfiles-apply
+
+# Upgrade Nix itself (CLI + daemon)
+upgrade-nix
 ```
 
 ### Validation and Testing
@@ -57,10 +66,10 @@ nix eval .#git.version
 ### Repository Structure
 ```
 .
-├── flake.nix              # Main flake with multi-system support
+├── flake.nix              # Flake: one package set, shared by packages, machine and checks
 ├── flake.lock             # Locked dependency versions
 ├── lib/                   # Shared utilities
-│   └── default.nix       # Reusable functions (wrapWithConfig, buildConfig, etc.)
+│   └── default.nix       # Reusable functions (buildConfig, syncManagedDir, etc.)
 ├── packages/              # Individual tool packages
 │   ├── git/              # Git with custom config
 │   ├── nvim/             # Neovim with plugins
@@ -71,7 +80,6 @@ nix eval .#git.version
 │   ├── claude-code/      # Claude Code with custom config and ACP adapter
 │   ├── pi-coding-agent/  # Pi coding agent with custom config
 │   ├── macos-defaults/   # Declarative macOS system defaults
-│   ├── dircolors/        # GNU dircolors configuration
 │   └── ...
 └── machines/              # Machine-specific bundles
     └── aleksandars-mbp/  # Composes all packages for this machine
@@ -79,12 +87,12 @@ nix eval .#git.version
 
 ### Shared Library (lib/default.nix)
 All packages use shared utilities to ensure consistency:
-- `wrapWithConfig`: Standard CLI wrapper with env var config
 - `buildConfig`: Config directory builder (installs to /share/{name})
 - `smartConfigLink`: Backup and symlink logic for existing configs
+- `syncManagedDir`: Copies config files into a directory the tool also writes to (`~/.claude/skills`, `~/.pi/agent/*`), tracking a `.dotfiles-managed` manifest so files removed from the repo are removed there too, without touching anything else
 - `mkMeta`: Standardized meta attributes template
 - `mkLaunchAgentApply`: Builds an idempotent command that installs and (re)loads a per-user LaunchAgent
-- `mkDotfilesApply`: Builds a machine's `dotfiles-apply` command by collecting `passthru.activationCommand` off its package list; it also runs `nix store optimise` at most weekly (instead of `auto-optimise-store`, which races on macOS)
+- `mkDotfilesApply`: Builds a machine's `dotfiles-apply` command by collecting `passthru.activationCommand` off its package list; it also runs weekly store maintenance (history wipe, GC, optimise)
 
 ### Package Patterns
 All packages follow consistent patterns:
@@ -94,12 +102,10 @@ All packages follow consistent patterns:
 - Use `stdenvNoCC` for pure config packages (no compilation)
 - Use shared library utilities where applicable
 
-### Multi-System Support
-The flake supports multiple systems via flake-utils:
-- `aarch64-darwin` (Apple Silicon Macs)
-- `x86_64-darwin` (Intel Macs)
-- `aarch64-linux` (ARM Linux)
-- `x86_64-linux` (x86 Linux)
+### Systems
+`systems` in `flake.nix` is just `aarch64-darwin`. Most packages are
+macOS-specific (LaunchAgents, `defaults`, .app bundles), and pi's
+node_modules hash is per-platform, so adding a system means fixing those.
 
 ## Configuration Management
 
@@ -114,20 +120,22 @@ The flake supports multiple systems via flake-utils:
    self-heals its own config on every invocation and nothing else reads that
    config (see `claude-code`). `zsh` needs one even though its wrapper
    self-heals: the login shell is `/bin/zsh`, which never runs the wrapper.
-5. Add package import to `flake.nix` let block
-6. Export in `packages` output
-7. Add to machine bundle in `machines/aleksandars-mbp/default.nix`
-8. Run `nix flake check` to verify
+5. Add it to the `dotfiles` set in `flake.nix` (that also exports it as a
+   package)
+6. Add `dotfiles.<name>` to the machine bundle in
+   `machines/aleksandars-mbp/default.nix` (the machine receives the set, it
+   does not import packages itself)
+7. Run `nix flake check` to verify (builds the machine bundle)
 
 ### Creating a New Machine Bundle
 1. Create directory in `machines/` (e.g., `machines/new-machine/`)
-2. Create `default.nix` that imports and composes packages into a named
-   `packages` list, then build its `dotfiles-apply` command with
+2. Create `default.nix` taking `{ pkgs, dotfiles }` that composes
+   `dotfiles.*` and upstream packages into a named `packages` list, then build its `dotfiles-apply` command with
    `lib.mkDotfilesApply { machineName = "new-machine"; inherit packages; }`
    and append it to `buildEnv`'s `paths` (see `machines/aleksandars-mbp/default.nix`)
 3. Add to `flake.nix` packages output:
    ```nix
-   new-machine = import ./machines/new-machine { inherit pkgs claudePkgs; };
+   new-machine = import ./machines/new-machine { inherit pkgs dotfiles; };
    ```
 4. Install with: `nix profile install .#new-machine`
 5. Update later with: `dotfiles-apply`
@@ -141,23 +149,23 @@ The flake supports multiple systems via flake-utils:
 ## Key Packages Configured
 
 ### CLI Tools
-- **git**: Custom config with rebasing, pruning, helpful aliases, LFS support; commits are SSH-signed via 1Password (`op-ssh-sign`)
+- **git**: Custom config with rebasing, pruning, helpful aliases, LFS support; commits are SSH-signed via 1Password (`op-ssh-sign`). The full config (with ignore and allowed-signers paths) is one file; the wrapper uses it via `GIT_CONFIG_GLOBAL`, and `git-link` (its activationCommand) links `~/.gitconfig` to it so `/usr/bin/git` (Xcode, GUI apps) matches
 - **zsh**: Autosuggestions, completions, native prompt with git integration; `zsh-link` (its activationCommand) re-points `~/.zshrc` at the current profile
 - **nvim**: Treesitter, LSP, completion, fzf-lua, gitsigns, Flexoki theme
 - **scripts**: Custom shell scripts (dev, git-*, gh-*, etc.)
-- **dircolors**: GNU dircolors configuration for colorized ls output
 - **podman**: Open-source replacement for Docker Desktop. Ships `podman` plus the Apache-2.0 `docker` CLI, compose and buildx, which talk to the Podman machine through a `podman` docker context, so `docker`/`docker compose`/`dc` work unchanged. `podman-apply` (its activationCommand) links `~/.docker/cli-plugins/docker-{compose,buildx}` to the Nix plugins, creates the VM once (rootful, SELinux labels off so `/var/run/docker.sock` mounts work) and creates the context. The VM is not auto-started: `podman machine start` / `stop`
 
 ### GUI Applications
 - **tuna**: Bookmarks, leader mode, and window management
-- **claude-code**: Claude Code with custom config; OTEL telemetry env written by `claude-code-env-sync` (its activationCommand) from 1Password to untracked `~/.config/dotfiles/claude-code.env`
-- **pi-coding-agent**: Pi coding agent with custom config and subagents; node_modules is a fixed-output derivation from `package.json` + `bun.lock` (bump steps in its `default.nix`)
+- **claude-code**: Claude Code with custom config (settings and CLAUDE.md symlinked, skills synced with `syncManagedDir` on launch); OTEL telemetry env written by `claude-code-env-sync` (its activationCommand) from 1Password to untracked `~/.config/dotfiles/claude-code.env`
+- **pi-coding-agent**: Pi coding agent with custom config and subagents (extensions, agents, prompts synced with `syncManagedDir` on launch); node_modules is a fixed-output derivation from `package.json` + `bun.lock` (bump steps in its `default.nix`)
 - **macos-defaults**: Declarative macOS system defaults management
 
 ### Machine Bundle Includes
 The aleksandars-mbp bundle also includes upstream packages:
-- Core utilities: coreutils, ripgrep, openssl, tree, wget
-- Development: direnv, fzf, container, openvpn, 1password-cli
+- Core utilities: coreutils, ripgrep, ast-grep, openssl, tree, wget
+- Development: direnv, fzf, container, openvpn, 1password-cli, uv, xcode-build-server
+- KiCad (custom package from the upstream .dmg)
 - GUI apps: slack
 
 ## Best Practices
