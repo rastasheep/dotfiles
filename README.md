@@ -6,7 +6,6 @@ Portable Nix-based dotfiles for macOS with individual tool wrappers.
 
 - **Shell**: Zsh with native prompt and git integration
 - **Editor**: Neovim 0.11+ with LSP, Treesitter, and completion
-- **Terminal**: [Ghostty](https://ghostty.org) with Flexoki theme
 - **Window Management**: [Tuna](https://tuna.voidstern.sc) for bookmarks, leader mode, and window management
 - **Development**: Claude Code, pi coding agent, direnv, fzf, ripgrep
 - **Git**: Modern config with rebasing, pruning, and helpful aliases
@@ -43,7 +42,7 @@ nix profile upgrade '.*dotfiles.*'
 ### Option 3: Install Individual Tools
 ```bash
 # Cherry-pick the tools you want
-nix profile install github:rastasheep/dotfiles#{nvim,git,helix}
+nix profile install github:rastasheep/dotfiles#{nvim,git,scripts}
 ```
 
 ### Option 4: Machine-Specific Bundle
@@ -72,7 +71,6 @@ dotfiles-apply
 │   ├── starship/               # Starship prompt config
 │   ├── scripts/                # Custom scripts (dev, git-*, etc.)
 │   ├── dircolors/              # GNU dircolors configuration
-│   ├── ghostty/                # Ghostty terminal with config
 │   ├── claude-code/            # Claude with config + local env
 │   ├── macos-defaults/         # macOS system defaults management
 │   ├── blender/                # Custom Blender build (optional, commented out)
@@ -89,12 +87,10 @@ All packages are exposed individually and can be run or installed standalone.
 - `nvim` - Neovim with plugins (treesitter, gitsigns, fzf-lua) and custom config
 - `git` - Git with custom config and aliases
 - `zsh` - Zsh with plugins (autosuggestions, completions) and native prompt
-- `helix` - Helix editor with custom config
 - `scripts` - Custom shell scripts (dev, git-*, gh-*, etc.)
 - `dircolors` - GNU dircolors configuration
 
 ### GUI Apps & Utilities
-- `ghostty` - Ghostty terminal with custom config
 - `tuna` - Tuna for bookmarks, leader mode, and window management
 - `claude-code` - Claude Code with custom settings (telemetry env written by `dotfiles-apply` from 1Password to
   `~/.config/dotfiles/claude-code.env`), and

@@ -41,7 +41,7 @@ rec {
   #
   # Example:
   #   buildConfig {
-  #     name = "ghostty";
+  #     name = "foo";
   #     src = ./config;
   #   }
   buildConfig = { name, src, subdir ? "" }:
@@ -64,8 +64,8 @@ rec {
   #
   # Example:
   #   smartConfigLink {
-  #     from = "${config}/share/ghostty";
-  #     to = "$HOME/.config/ghostty";
+  #     from = "${config}/share/foo";
+  #     to = "$HOME/.config/foo";
   #   }
   smartConfigLink = { from, to }:
     ''

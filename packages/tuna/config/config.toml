@@ -686,7 +686,7 @@ key = 't'
         actionIdentifier = 'tuna.common-actions/open'
         behavior = 'run'
         presentation = 'automatic'
-        subjectIdentifiers = [ 'path:/Users/rastasheep/.nix-profile/Applications/Ghostty.app' ]
+        subjectIdentifiers = [ 'path:/Applications/Rex.app' ]
         type = 'savedCommand'
 
 [[comboMode.bindings]]

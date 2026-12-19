@@ -10,9 +10,7 @@ let
   git = import ../../packages/git { inherit pkgs; };
   zsh = import ../../packages/zsh { inherit pkgs; };
   nvim = import ../../packages/nvim { inherit pkgs; };
-  helix = import ../../packages/helix { inherit pkgs; };
   dircolors = import ../../packages/dircolors { inherit pkgs; };
-  ghostty = import ../../packages/ghostty { inherit pkgs; };
   claude-code = import ../../packages/claude-code { inherit pkgs claudePkgs; };
   pi-coding-agent = import ../../packages/pi-coding-agent { inherit pkgs claudePkgs; };
   macos-defaults = import ../../packages/macos-defaults { inherit pkgs; };
@@ -35,9 +33,7 @@ let
     git
     zsh
     nvim
-    helix
     dircolors
-    ghostty
     claude-code
     pi-coding-agent
     macos-defaults
