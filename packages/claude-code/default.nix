@@ -1,4 +1,4 @@
-{ pkgs, claudePkgs }:
+{ pkgs }:
 
 let
   inherit (pkgs) lib;
@@ -15,7 +15,7 @@ let
   #   curl -s https://downloads.claude.ai/claude-code-releases/<version>/manifest.zst.json \
   #     | python3 -m json.tool > packages/claude-code/manifest.zst.json
   # Drop this override once nixpkgs catches up to the desired version.
-  claudeCode = claudePkgs.claude-code.override {
+  claudeCode = pkgs.claude-code.override {
     manifest = lib.importJSON ./manifest.zst.json;
   };
 
@@ -111,7 +111,7 @@ let
   # agent over stdio). Node lives only in its closure, not on PATH; the Claude it
   # runs is the wrapper above (settings, CLAUDE.md, local env), not nixpkgs' own
   # claude-code.
-  claudeAgentAcp = claudePkgs.claude-agent-acp.override {
+  claudeAgentAcp = pkgs.claude-agent-acp.override {
     claude-code = claudeWrapper;
   };
 in

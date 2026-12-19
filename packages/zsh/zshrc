@@ -93,12 +93,8 @@ PROMPT='%F{cyan}%1~%f${vcs_info_msg_0_} %(?.%F{green}.%F{red})❯%f '
 
 # Initialize dircolors for colorized ls output
 if command -v dircolors &> /dev/null; then
-  # Use profile dircolors config (faster than globbing /nix/store)
-  if [[ -f ~/.nix-profile/share/dircolors/dircolors ]]; then
-    eval "$(dircolors -b ~/.nix-profile/share/dircolors/dircolors)"
-  else
-    eval "$(dircolors -b)"
-  fi
+  # GNU coreutils' built-in default colour database
+  eval "$(dircolors -b)"
 
   # Enable colored ls by default
   alias ls='ls --color=auto'

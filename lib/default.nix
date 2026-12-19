@@ -7,35 +7,6 @@ let
   inherit (pkgs) lib;
 in
 rec {
-  # Standard wrapper for CLI tools with configuration files
-  # Wraps a package and sets an environment variable pointing to config
-  #
-  # Example:
-  #   wrapWithConfig {
-  #     package = pkgs.starship;
-  #     configPath = ./starship.toml;
-  #     envVar = "STARSHIP_CONFIG";
-  #   }
-  wrapWithConfig = { package, configPath, envVar ? "CONFIG_FILE" }:
-    pkgs.symlinkJoin {
-      name = "${package.pname or package.name}-configured";
-      paths = [ package ];
-      buildInputs = [ pkgs.makeWrapper ];
-
-      postBuild = ''
-        for bin in $out/bin/*; do
-          wrapProgram "$bin" --set ${envVar} ${configPath}
-        done
-      '';
-
-      passthru = {
-        unwrapped = package;
-        version = package.version or "unknown";
-      };
-
-      meta = package.meta or {};
-    };
-
   # Standard config directory builder
   # Creates a derivation that installs config files to /share/{name}
   #

@@ -1,4 +1,4 @@
-{ pkgs, claudePkgs }:
+{ pkgs }:
 
 let
   inherit (pkgs) lib;
