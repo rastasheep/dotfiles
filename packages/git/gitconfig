@@ -1,6 +1,17 @@
 [user]
     name = Aleksandar Diklic
     email = rastasheep3@gmail.com
+    signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPX3MXXfLFAp8t92ACnAsxd4I6m+Y11H2zN7RgclsQQ5
+
+# Sign commits with the SSH key held in 1Password
+[gpg]
+    format = ssh
+
+[gpg "ssh"]
+    program = /Applications/1Password.app/Contents/MacOS/op-ssh-sign
+
+[commit]
+    gpgsign = true
 
 [feature]
     manyFiles = true

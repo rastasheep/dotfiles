@@ -13,7 +13,8 @@ pkgs.symlinkJoin {
       wrapProgram "$bin" \
         --set GIT_CONFIG_GLOBAL ${./gitconfig} \
         --set GIT_CONFIG_SYSTEM /dev/null \
-        --add-flags "-c core.excludesFile=${./gitignore}"
+        --add-flags "-c core.excludesFile=${./gitignore}" \
+        --add-flags "-c gpg.ssh.allowedSignersFile=${./allowed_signers}"
     done
   '';
 
