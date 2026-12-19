@@ -93,7 +93,7 @@
           lib-check =
             let
               dotfilesLib = import ./lib { inherit pkgs; };
-              expected = [ "wrapWithConfig" "buildConfig" "smartConfigLink" "mkMeta" "mkDotfilesApply" "mkLaunchAgentApply" ];
+              expected = [ "wrapWithConfig" "buildConfig" "smartConfigLink" "syncManagedDir" "mkMeta" "mkDotfilesApply" "mkLaunchAgentApply" ];
               missing = builtins.filter (name: !(dotfilesLib ? ${name})) expected;
             in
             assert pkgs.lib.assertMsg (missing == [ ]) "lib is missing: ${toString missing}";

@@ -80,6 +80,60 @@ rec {
       ln -sf ${from} "${to}"
     '';
 
+  # Mirrors the files under `from` (a store path) into the writable directory
+  # `to`, for tools that keep their own files next to ours there (marketplace
+  # skills, user extensions), so a plain symlink won't do. Returns a shell
+  # snippet.
+  #
+  # A manifest of the files it installed (`to`/.dotfiles-managed) lets it
+  # delete files that were removed from the repo without touching anything
+  # it did not install. Copies are made user-writable: store files are
+  # read-only, and read-only copied directories would make every later
+  # update fail.
+  #
+  # Example:
+  #   syncManagedDir {
+  #     from = "${config}/share/claude/skills";
+  #     to = "$HOME/.claude/skills";
+  #   }
+  syncManagedDir = { from, to }:
+    ''
+      (
+        set -euo pipefail
+        src=${lib.escapeShellArg from}
+        dst="${to}"
+        [ -d "$src" ] || exit 0
+        manifest="$dst/.dotfiles-managed"
+        mkdir -p "$dst"
+        new_list=$(cd "$src" && find . -type f | LC_ALL=C sort)
+
+        # Delete files we installed earlier that are no longer in the repo,
+        # then any directories that leaves empty (never above $dst).
+        if [ -f "$manifest" ]; then
+          LC_ALL=C comm -23 "$manifest" <(printf '%s\n' "$new_list") |
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              rm -f "$dst/$f"
+              d=$(dirname "$f")
+              while [ "$d" != "." ] && rmdir "$dst/$d" 2>/dev/null; do
+                d=$(dirname "$d")
+              done
+            done
+        fi
+
+        # Unlock earlier (possibly read-only) copies, copy, keep them writable.
+        find "$src" -mindepth 1 -maxdepth 1 -exec basename {} \; |
+          while IFS= read -r e; do
+            [ ! -e "$dst/$e" ] || chmod -R u+w "$dst/$e"
+          done
+        cp -R "$src/." "$dst/"
+        find "$src" -mindepth 1 -maxdepth 1 -exec basename {} \; |
+          while IFS= read -r e; do chmod -R u+w "$dst/$e"; done
+
+        printf '%s\n' "$new_list" > "$manifest"
+      )
+    '';
+
   # Standard meta attributes template for macOS packages
   # Filters out null values automatically
   #

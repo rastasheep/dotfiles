@@ -92,30 +92,21 @@ let
       ln -sf "${piConfig}/share/pi/agent/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"
     fi
 
-    # Sync extensions (preserves user-added extensions)
-    mkdir -p "$HOME/.pi/agent/extensions"
-    if [ -d "${piConfig}/share/pi/extensions" ]; then
-      cp -f "${piConfig}/share/pi/extensions"/*.ts "$HOME/.pi/agent/extensions/" 2>/dev/null || true
-      cp -f "${piConfig}/share/pi/extensions"/*.md "$HOME/.pi/agent/extensions/" 2>/dev/null || true
-    fi
-
-    # Sync subagent extension (multi-file structure)
-    if [ -d "${piConfig}/share/pi/extensions/subagent" ]; then
-      mkdir -p "$HOME/.pi/agent/extensions/subagent"
-      cp -f "${piConfig}/share/pi/extensions/subagent"/*.ts "$HOME/.pi/agent/extensions/subagent/" 2>/dev/null || true
-    fi
-
-    # Sync agent definitions (user can add their own)
-    if [ -d "${piConfig}/share/pi/agent/agents" ]; then
-      mkdir -p "$HOME/.pi/agent/agents"
-      cp -f "${piConfig}/share/pi/agent/agents"/*.md "$HOME/.pi/agent/agents/" 2>/dev/null || true
-    fi
-
-    # Sync workflow prompts
-    if [ -d "${piConfig}/share/pi/prompts" ]; then
-      mkdir -p "$HOME/.pi/agent/prompts"
-      cp -f "${piConfig}/share/pi/prompts"/*.md "$HOME/.pi/agent/prompts/" 2>/dev/null || true
-    fi
+    # Sync extensions, agent definitions and workflow prompts next to the
+    # user's own; files removed from the repo are removed here too (see
+    # lib.syncManagedDir)
+    ${dotfilesLib.syncManagedDir {
+      from = "${piConfig}/share/pi/extensions";
+      to = "$HOME/.pi/agent/extensions";
+    }}
+    ${dotfilesLib.syncManagedDir {
+      from = "${piConfig}/share/pi/agent/agents";
+      to = "$HOME/.pi/agent/agents";
+    }}
+    ${dotfilesLib.syncManagedDir {
+      from = "${piConfig}/share/pi/prompts";
+      to = "$HOME/.pi/agent/prompts";
+    }}
   '';
 
   # Provider and API key are set up interactively inside pi

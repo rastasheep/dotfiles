@@ -80,23 +80,15 @@ let
       to = "$HOME/.claude/CLAUDE.md";
     }}
 
-    # Sync commands: copy dotfiles commands while preserving marketplace-installed ones
-    mkdir -p "$HOME/.claude/commands"
-    if [ -L "$HOME/.claude/commands" ]; then
-      rm -f "$HOME/.claude/commands"
-      mkdir -p "$HOME/.claude/commands"
-    fi
-    cp -f ${claudeConfig}/share/claude/commands/* "$HOME/.claude/commands/" 2>/dev/null || true
-
-    # Sync skills: copy dotfiles skills while preserving marketplace-installed ones
-    mkdir -p "$HOME/.claude/skills"
+    # Sync skills next to marketplace-installed ones; skills removed from the
+    # repo are removed here too (see lib.syncManagedDir)
     if [ -L "$HOME/.claude/skills" ]; then
       rm -f "$HOME/.claude/skills"
-      mkdir -p "$HOME/.claude/skills"
     fi
-    if [ -d "${claudeConfig}/share/claude/skills" ]; then
-      cp -rf ${claudeConfig}/share/claude/skills/* "$HOME/.claude/skills/" 2>/dev/null || true
-    fi
+    ${dotfilesLib.syncManagedDir {
+      from = "${claudeConfig}/share/claude/skills";
+      to = "$HOME/.claude/skills";
+    }}
 
     # Machine-local env (OTEL telemetry endpoint and auth header), written by
     # claude-code-env-sync during dotfiles-apply. Kept out of this repo because
