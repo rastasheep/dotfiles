@@ -4,30 +4,9 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-
-    # Override all flake inputs to use our system nixpkgs
-    # This ensures consistent library versions across all packages
-    noctalia = {
-      url = "github:noctalia-dev/noctalia-shell";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    mango = {
-      url = "github:DreamMaoMao/mango";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
-  outputs = { self, nixpkgs, flake-utils, noctalia, mango, ... }:
-    {
-      # NixOS system configurations
-      nixosConfigurations.nixos-utm = nixpkgs.lib.nixosSystem {
-        system = "aarch64-linux";
-        specialArgs = { inherit noctalia mango; };
-        modules = [ ./machines/nixos-utm/configuration.nix ];
-      };
-    }
-    //
+  outputs = { self, nixpkgs, flake-utils, ... }:
     # User packages (multi-system)
     flake-utils.lib.eachDefaultSystem (system:
       let
