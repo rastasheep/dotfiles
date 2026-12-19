@@ -110,14 +110,18 @@
           # Verify machine bundle builds
           machine-bundle = import ./machines/aleksandars-mbp { inherit pkgs claudePkgs; };
 
-          # Verify lib utilities are accessible
-          lib-check = pkgs.runCommand "lib-check" {} ''
-            # Test that lib can be imported and has expected functions
-            ${pkgs.nix}/bin/nix-instantiate --eval --expr '
-              let lib = import ${./lib} { pkgs = import ${pkgs.path} {}; };
-              in lib ? wrapWithConfig && lib ? buildConfig && lib ? smartConfigLink && lib ? mkMeta && lib ? mkDotfilesApply && lib ? mkLaunchAgentApply
-            ' > $out
-          '';
+          # Verify lib exports the expected functions. Checked at eval time
+          # rather than by running nix-instantiate inside a builder: on
+          # unsandboxed macOS builds that inner nix connects to the system
+          # daemon as a build user, which newer daemons drop.
+          lib-check =
+            let
+              dotfilesLib = import ./lib { inherit pkgs; };
+              expected = [ "wrapWithConfig" "buildConfig" "smartConfigLink" "mkMeta" "mkDotfilesApply" "mkLaunchAgentApply" ];
+              missing = builtins.filter (name: !(dotfilesLib ? ${name})) expected;
+            in
+            assert pkgs.lib.assertMsg (missing == [ ]) "lib is missing: ${toString missing}";
+            pkgs.runCommand "lib-check" { } "touch $out";
         };
       }
     );
