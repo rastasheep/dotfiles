@@ -9,42 +9,73 @@ let
     src = ./config;
   };
 
-  piVersion = "1.5.2";
+  # Version is pinned in package.json; every transitive dependency in bun.lock.
+  piVersion = (lib.importJSON ./package.json).dependencies."@earendil-works/pi-coding-agent";
 
-  # Install pi-coding-agent using bun
-  piPackage = pkgs.stdenvNoCC.mkDerivation {
-    name = "pi-coding-agent";
+  # node_modules as a fixed-output derivation: allowed to fetch from npm
+  # because its result is checked against outputHash, so it is reproducible
+  # (and builds under a sandbox). To bump pi:
+  #   1. set the version in package.json
+  #   2. cd packages/pi-coding-agent && nix run nixpkgs#bun -- install --ignore-scripts
+  #      (refreshes bun.lock; then delete the node_modules it created)
+  #   3. set outputHash = lib.fakeHash, build, paste the hash nix reports
+  # The hash is per-platform (bun only installs optional deps matching the
+  # host), so it is valid for aarch64-darwin.
+  piDeps = pkgs.stdenvNoCC.mkDerivation {
+    pname = "pi-coding-agent-deps";
     version = piVersion;
 
-    nativeBuildInputs = [ pkgs.bun pkgs.makeWrapper ];
+    src = lib.fileset.toSource {
+      root = ./.;
+      fileset = lib.fileset.unions [ ./package.json ./bun.lock ];
+    };
 
-    unpackPhase = "true";
+    nativeBuildInputs = [ pkgs.bun ];
+
+    dontConfigure = true;
+    # Fixup would patch shebangs to /nix/store paths, and a fixed-output
+    # derivation must not reference other store paths.
+    dontFixup = true;
+
+    SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+    impureEnvVars = lib.fetchers.proxyImpureEnvVars;
 
     buildPhase = ''
+      runHook preBuild
       export HOME=$TMPDIR
-      mkdir -p $HOME
-
-      # Install the package locally
-      ${pkgs.bun}/bin/bun install --no-save @earendil-works/pi-coding-agent@${piVersion}
+      # --ignore-scripts: bun blocks these packages' lifecycle scripts by
+      # default anyway (none are in its trusted list); this makes it explicit.
+      bun install --frozen-lockfile --ignore-scripts --no-progress
+      runHook postBuild
     '';
 
     installPhase = ''
-      mkdir -p $out/lib
-      cp -r node_modules $out/lib/
-
-      # Create wrapper script
-      mkdir -p $out/bin
-      makeWrapper ${pkgs.bun}/bin/bun $out/bin/pi \
-        --set NODE_PATH "$out/lib/node_modules" \
-        --add-flags "$out/lib/node_modules/@earendil-works/pi-coding-agent/dist/cli.js"
+      runHook preInstall
+      mkdir -p $out
+      cp -R node_modules $out/
+      runHook postInstall
     '';
 
-    meta = {
-      description = "Pi - minimal terminal coding harness";
-      homepage = "https://github.com/earendil-works/pi-mono";
-      platforms = lib.platforms.unix;
-    };
+    outputHashMode = "recursive";
+    outputHashAlgo = "sha256";
+    outputHash = "sha256-Gsr5EBfxQt/Jpv6N7TrHTkmVzxwpAkXjk9zAWSEVNZY=";
   };
+
+  piPackage = pkgs.runCommand "pi-coding-agent-${piVersion}"
+    {
+      nativeBuildInputs = [ pkgs.makeWrapper ];
+      version = piVersion;
+      meta = {
+        description = "Pi - minimal terminal coding harness";
+        homepage = "https://github.com/earendil-works/pi-mono";
+        platforms = lib.platforms.unix;
+      };
+    }
+    ''
+      makeWrapper ${pkgs.bun}/bin/bun $out/bin/pi \
+        --set NODE_PATH "${piDeps}/node_modules" \
+        --add-flags "${piDeps}/node_modules/@earendil-works/pi-coding-agent/dist/cli.js"
+    '';
 
   # Config sync, run on every launch
   commonSetup = ''
