@@ -223,11 +223,16 @@ rec {
   #     packages = [ git nvim macos-defaults ... ];
   #   }
   #
-  # Also deduplicates the Nix store (`nix store optimise`) at most once per
-  # `optimiseEveryDays`. That replaces `auto-optimise-store`, which hard-links
-  # during every build and races on macOS ("create_hard_link: File exists").
-  # A full pass walks the whole store, hence not on every run.
-  mkDotfilesApply = { machineName, packages, optimiseEveryDays ? 7 }:
+  # Also maintains the Nix store at most once per `maintenanceEveryDays`:
+  #   1. drops profile generations older than `keepHistoryDays` (newer ones
+  #      stay available for `nix profile rollback`)
+  #   2. garbage-collects everything no longer referenced
+  #   3. deduplicates what is left (`nix store optimise`), which replaces
+  #      `auto-optimise-store`: that hard-links during every build and races
+  #      on macOS ("create_hard_link: File exists")
+  # Each pass walks the whole store, hence not on every run. A failure only
+  # warns, and the next run retries.
+  mkDotfilesApply = { machineName, packages, maintenanceEveryDays ? 7, keepHistoryDays ? 30 }:
     let
       activationCommands =
         lib.filter (c: c != null && c != "") (map (p: p.activationCommand or null) packages);
@@ -239,14 +244,16 @@ rec {
       echo "[INFO] Running activation commands..."
       ${lib.concatMapStringsSep "\n" (c: "echo '[INFO] -> ${c}'\n${c}") activationCommands}
 
-      stamp="''${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/last-store-optimise"
-      if [ -z "$(find "$stamp" -mtime -${toString optimiseEveryDays} 2>/dev/null)" ]; then
-        echo "[INFO] Optimising Nix store (weekly; may take a few minutes)..."
-        if nix store optimise; then
+      stamp="''${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/last-store-maintenance"
+      if [ -z "$(find "$stamp" -mtime -${toString maintenanceEveryDays} 2>/dev/null)" ]; then
+        echo "[INFO] Weekly Nix store maintenance (may take a few minutes)..."
+        if nix profile wipe-history --older-than ${toString keepHistoryDays}d \
+          && nix store gc \
+          && nix store optimise; then
           mkdir -p "$(dirname "$stamp")"
           touch "$stamp"
         else
-          echo "[WARN] nix store optimise failed; will retry on next run" >&2
+          echo "[WARN] Nix store maintenance failed; will retry on next run" >&2
         fi
       fi
       echo "[INFO] Sync complete."
