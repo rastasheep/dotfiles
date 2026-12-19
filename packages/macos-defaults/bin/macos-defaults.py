@@ -6,6 +6,7 @@ Drift detection and discovery for macOS system defaults.
 Application happens automatically through Nix package installation.
 """
 
+import os
 import subprocess
 import json
 import sys
@@ -225,10 +226,10 @@ class ValueParser:
             exp_str = str(expected).strip().strip('"')
             act_str = str(actual).strip().strip('"')
 
-            # Normalize variable syntax: both $VAR and ${VAR} should match
-            dollar_sign = chr(36)
-            exp_str = re.sub(r'\$\{([^}]+)\}', dollar_sign + r'\1', exp_str)
-            act_str = re.sub(r'\$\{([^}]+)\}', dollar_sign + r'\1', act_str)
+            # apply-defaults.sh double-quotes string values, so the shell
+            # expands $VAR / ${VAR} before `defaults write`; expand them here
+            # too or e.g. "file://$HOME" never matches the stored path.
+            exp_str = os.path.expandvars(exp_str)
 
             return exp_str == act_str
 
