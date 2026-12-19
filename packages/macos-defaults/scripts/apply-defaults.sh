@@ -30,6 +30,10 @@ fi
 declare -i SUCCESS_COUNT=0
 declare -i FAIL_COUNT=0
 declare -i TOTAL_COUNT=0
+declare -i CHANGED_COUNT=0
+# Space-separated domains whose values actually changed (macOS ships bash
+# 3.2, which has no associative arrays).
+CHANGED_DOMAINS=" "
 
 log_info() {
     echo -e "${GREEN}[INFO]${NC} $*"
@@ -86,9 +90,19 @@ apply_setting() {
         return 0
     fi
 
-    local write_error
+    # Compare `defaults read` before and after the write (same formatting on
+    # both sides) so services are only restarted when something changed.
+    local before after write_error
+    before=$(defaults read "${domain}" "${key}" 2>/dev/null) || before="<unset>"
+
     if write_error=$(defaults write "${domain}" "${key}" "${type_flag}" "$@" 2>&1); then
         SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
+        after=$(defaults read "${domain}" "${key}" 2>/dev/null) || after="<unset>"
+        if [[ "$before" != "$after" ]]; then
+            log_verbose "Changed ${domain}.${key}"
+            CHANGED_COUNT=$((CHANGED_COUNT + 1))
+            [[ "$CHANGED_DOMAINS" == *" ${domain} "* ]] || CHANGED_DOMAINS+="${domain} "
+        fi
         return 0
     else
         log_warn "Failed to set ${domain}.${key}: ${write_error}"
@@ -103,9 +117,33 @@ restart_services() {
         return 0
     fi
 
-    log_info "Restarting affected services..."
+    if [[ $CHANGED_COUNT -eq 0 ]]; then
+        log_info "No settings changed; not restarting any services"
+        return 0
+    fi
 
-    local services=("Dock" "Finder" "SystemUIServer")
+    # Map changed domains to the processes that cache them. Mouse, trackpad
+    # and Time Machine settings are read live and need no restart.
+    local services=() domain
+    for domain in $CHANGED_DOMAINS; do
+        case "$domain" in
+            com.apple.dock) services+=("Dock") ;;
+            com.apple.finder|com.apple.desktopservices) services+=("Finder") ;;
+            com.apple.menuextra.*) services+=("SystemUIServer") ;;
+            NSGlobalDomain) services+=("Dock" "Finder" "SystemUIServer") ;;
+        esac
+    done
+
+    if [[ ${#services[@]} -eq 0 ]]; then
+        log_info "${CHANGED_COUNT} setting(s) changed; none need a service restart"
+        return 0
+    fi
+
+    # De-duplicate (bash 3.2 friendly)
+    services=($(printf '%s\n' "${services[@]}" | sort -u))
+
+    log_info "${CHANGED_COUNT} setting(s) changed; restarting ${services[*]}..."
+
     local restarted=0
 
     for service in "${services[@]}"; do
