@@ -122,7 +122,9 @@ alias ll='ls -lah'
 alias vim='nvim'
 
 # Machine-specific aliases
-alias dev-vpn='sudo openvpn --config ~/Google\ Drive/My\ Drive/fhc-dev-vpn.ovpn'
+# Work VPN: the whole profile (cert and key inline) is a 1Password document,
+# piped to openvpn so the key never touches disk
+alias vpn='op document get "OpenVPN work" --vault Private | sudo openvpn --config /dev/stdin'
 
 # Dev function - thin wrapper around dev-find script for directory jumping
 function dev() {
