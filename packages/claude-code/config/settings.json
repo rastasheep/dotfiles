@@ -1,4 +1,9 @@
 {
+  "model": "sonnet",
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
   "permissions": {
     "allow": [
       "Bash(git add:*)"
